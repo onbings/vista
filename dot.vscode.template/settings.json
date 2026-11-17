@@ -108,8 +108,5 @@
         "valarray": "cpp",
         "text_encoding": "cpp",
         "future": "cpp"
-    },
-    "containers.environment": {
-        "DOCKER_HOST": "tcp://localhost:23750"
     }
 }
