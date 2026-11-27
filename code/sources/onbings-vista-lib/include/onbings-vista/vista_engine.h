@@ -15,8 +15,11 @@
  */
 #pragma once
 #include <onbings-vista/vista.h>
-#include <bofstd/bofwebserver.h>
+#include <onbings-vista/vista_service.h>
 #include <bofstd/bofsocketos.h>
+#if defined(ONBINGS_VISTA_ADD_REST_API)
+#include <bofstd/bofwebserver.h>
+#endif
 
 BEGIN_VISTA_NAMESPACE()
 
@@ -31,7 +34,9 @@ struct VISTA_ENGINE_PARAM
 {
   std::shared_ptr<EVS::HwFw::Ilf::ILogger> psILogger;  //!< Logger instances. Set to nullptr to disable logging
   BOF::BOF_SOCKET_ADDRESS_COMPONENT ListenIpAddress_X; //!< Web interface listen address. Port 0 disables the web interface.
+#if defined(ONBINGS_VISTA_ADD_REST_API)
   BOF::BOF_WEB_SERVER_PARAM WebServerParam_X;
+#endif
   /**
    *@brief Constructs a new VISTA_ENGINE_PARAM object.**Initializes the parameters with their default values by calling `Reset()`.
    */
@@ -49,7 +54,9 @@ struct VISTA_ENGINE_PARAM
   {
     psILogger = nullptr;
     ListenIpAddress_X.Reset();
+#if defined(ONBINGS_VISTA_ADD_REST_API)
     WebServerParam_X.Reset();
+#endif
   }
 };
 
@@ -129,6 +136,14 @@ public:
    * @brief Returns true once a client requested an application restart (re-exec to initial state).
    */
   bool IsRestartRequested();
+  /**
+   * @brief Collects the application configuration (forwarded to VistaService).
+   */
+  bool GetConfig(VISTA_CONFIG &_rConfig_X);
+  /**
+   * @brief Example business operation: application version and uptime (forwarded to VistaService).
+   */
+  bool GetStatus(VISTA_STATUS &_rStatus_X);
 
   //  Opaque pointer design pattern: opaque type here
 private:

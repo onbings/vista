@@ -12,10 +12,13 @@ option(ONBINGS_VISTA_BUILD_TESTS "Build units tests of onbings-vista" ON)
 option(ONBINGS_VISTA_FORCE_EXPORT_ALL "Force exporting all symbols of onbings-vista (for shared library)" OFF)
 option(ONBINGS_VISTA_BUILD_DOC_HTML "Build HTML documentation using Doxygen" OFF)
 option(ONBINGS_VISTA_BUILD_DOC_PDF "Build PDF documentation using Doxygen" OFF)
-
+option(ONBINGS_VISTA_ADD_REST_API "Add REST API (embedded web server) support" OFF)
 
 if(ONBINGS_VISTA_BUILD_TESTS)
   list(APPEND VCPKG_MANIFEST_FEATURES "gtest")
+endif()
+if(ONBINGS_VISTA_ADD_REST_API)
+  list(APPEND VCPKG_MANIFEST_FEATURES "rest")
 endif()
 project(onbings-vista VERSION 1.2.3)
 
@@ -73,6 +76,7 @@ message(STATUS "Options")
 message(STATUS "  ONBINGS_VISTA_BUILD_TESTS      = ${ONBINGS_VISTA_BUILD_TESTS}")
 message(STATUS "  ONBINGS_VISTA_FORCE_EXPORT_ALL = ${ONBINGS_VISTA_FORCE_EXPORT_ALL}")
 message(STATUS "  ONBINGS_VISTA_BUILD_APPIMAGES  = ${ONBINGS_VISTA_BUILD_APPIMAGES}")
+message(STATUS "  ONBINGS_VISTA_ADD_REST_API     = ${ONBINGS_VISTA_ADD_REST_API}")
 message(STATUS "  ONBINGS_VISTA_BUILD_DOC_HTML   = ${ONBINGS_VISTA_BUILD_DOC_HTML}")
 message(STATUS "  ONBINGS_VISTA_BUILD_DOC_PDF    = ${ONBINGS_VISTA_BUILD_DOC_PDF}")
 

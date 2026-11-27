@@ -19,10 +19,7 @@
       ]
     },
     {
-      "name": "evs-hwfw-bofstd",
-      "features": [
-        "httplib"
-      ]
+      "name": "evs-hwfw-bofstd"
     }
   ],
   "features": {
@@ -30,6 +27,17 @@
       "description": "Testing framework",
       "dependencies": [
         "gtest"
+      ]
+    },
+    "rest": {
+      "description": "REST API support",
+      "dependencies": [
+        {
+          "name": "evs-hwfw-bofstd",
+          "features": [
+            "httplib"
+          ]
+        }
       ]
     }
   }

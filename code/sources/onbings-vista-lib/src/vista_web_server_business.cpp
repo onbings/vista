@@ -42,6 +42,8 @@ void VistaWebServer::RegisterStreamControlRoutes()
 {
   // Configuration  ->  GET /vista/v1/config
   Get("/vista/v1/config", [this](const BOF::BOF_WEB_REQUEST &_rReq, BOF::BOF_WEB_RESPONSE &_rRes) { this->GetConfig(_rReq, _rRes); });
+  // Status (example operation)  ->  GET /vista/v1/status
+  Get("/vista/v1/status", [this](const BOF::BOF_WEB_REQUEST &_rReq, BOF::BOF_WEB_RESPONSE &_rRes) { this->GetStatus(_rReq, _rRes); });
 
   // --- Final fallback: Serve static files for any unmatched GET requests ---
   Get("/(.*)", [this](const BOF::BOF_WEB_REQUEST &_rReq, BOF::BOF_WEB_RESPONSE &_rRes) { this->GetStaticAsset(_rReq, _rRes); });
@@ -55,20 +57,22 @@ void VistaWebServer::GetConfig(const BOF::BOF_WEB_REQUEST & /*_rReq*/, BOF::BOF_
 {
   BOF_WEB_JSON ResponseJson;
   BOF_WEB_JSON ConfigJson;
+  VISTA_CONFIG Config_X;
   bool Sts_B;
 
 #if defined(EVS_HWFW_VISTA_ADD_AUTH)
   Sts_B = CheckJwt(_rReq, _rRes);
   if (Sts_B)
   {
-    Sts_B = GetConfig(ConfigJson);
+    Sts_B = mVistaWebServerParam_X.psVistaService->GetConfig(Config_X);
   }
 #else
-  Sts_B = GetConfig(ConfigJson);
+  Sts_B = mVistaWebServerParam_X.psVistaService->GetConfig(Config_X);
 #endif
   // To test Sts_B = false;
   if (Sts_B)
   {
+    ConfigJson["dummy"] = Config_X.Dummy_B;
     _rRes.status = BOF::BOF_WEB_STATUS::OK_200;
     ResponseJson["code"] = 0;
     ResponseJson["msg"] = "Configuration retrieved";
@@ -94,17 +98,29 @@ void VistaWebServer::GetConfig(const BOF::BOF_WEB_REQUEST & /*_rReq*/, BOF::BOF_
 }
 
 // ---------------------------------------------------------------------------
-// Business stub - GetConfig
+// GET /vista/v1/status  -  Example operation: http I/O only, the logic is in VistaService::GetStatus
 // ---------------------------------------------------------------------------
 
-bool VistaWebServer::GetConfig(BOF_WEB_JSON &_rConfigJson)
+void VistaWebServer::GetStatus(const BOF::BOF_WEB_REQUEST & /*_rReq*/, BOF::BOF_WEB_RESPONSE &_rRes)
 {
-  bool Rts_B = false;
+  BOF_WEB_JSON ResponseJson;
+  VISTA_STATUS Status_X;
 
-  LOG_INFO(mVistaWebServerParam_X.psILogger, "GetConfig");
-  Rts_B = true;
-  _rConfigJson["dummy"] = false;
-  return Rts_B;
+  if (mVistaWebServerParam_X.psVistaService->GetStatus(Status_X))
+  {
+    _rRes.status = BOF::BOF_WEB_STATUS::OK_200;
+    ResponseJson["code"] = 0;
+    ResponseJson["msg"] = "Status retrieved";
+    ResponseJson["status"]["version"] = Status_X.Version_S;
+    ResponseJson["status"]["uptimeInMs"] = Status_X.UptimeInMs_U64;
+  }
+  else
+  {
+    _rRes.status = BOF::BOF_WEB_STATUS::ServiceUnavailable_503;
+    ResponseJson["code"] = -1;
+    ResponseJson["msg"] = "Failed to retrieve status";
+  }
+  _rRes.set_content(ResponseJson.dump(), "application/json");
 }
 
 // ===========================================================================

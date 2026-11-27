@@ -16,6 +16,7 @@
 
 #pragma once
 #include <onbings-vista/vista.h>
+#include <onbings-vista/vista_service.h>
 #include <bofstd/bofwebserver.h>
 #include <bofstd/bofserviceendpoint.h>
 #include <filesystem>
@@ -25,6 +26,7 @@ BEGIN_VISTA_NAMESPACE()
 struct VISTA_WEB_SERVER_PARAM
 {
   std::shared_ptr<EVS::HwFw::Ilf::ILogger> psILogger;
+  std::shared_ptr<VistaService> psVistaService; //!< Business logic called by the http handlers (http layer only does I/O)
   VISTA_WEB_SERVER_PARAM()
   {
     Reset();
@@ -32,6 +34,7 @@ struct VISTA_WEB_SERVER_PARAM
   void Reset()
   {
     psILogger = nullptr;
+    psVistaService = nullptr;
   }
 };
 struct VISTA_STATIC_FILE_SERVER
@@ -152,13 +155,11 @@ private:
   // Configuration, snapshot, Axelera control
   // -------------------------------------------------------------------------
 
-  //! \brief GET /vista/v1/config – return system configuration.
+  //! \brief GET /vista/v1/config – return system configuration (delegates to VistaService::GetConfig).
   void GetConfig(const BOF::BOF_WEB_REQUEST &_rReq, BOF::BOF_WEB_RESPONSE &_rRes);
 
-  //! \brief Collect system configuration (modules, channels, Axelera availability).
-  //! \param _rConfigJson  Receives the configuration payload.
-  //! \return true on success.
-  bool GetConfig(BOF_WEB_JSON &_rConfigJson);
+  //! \brief GET /vista/v1/status – example operation: application version and uptime (delegates to VistaService::GetStatus).
+  void GetStatus(const BOF::BOF_WEB_REQUEST &_rReq, BOF::BOF_WEB_RESPONSE &_rRes);
 
   //! \brief GET /* – serve static assets from the Vista web-server side.
   void GetStaticAsset(const BOF::BOF_WEB_REQUEST &_rReq, BOF::BOF_WEB_RESPONSE &_rRes);

@@ -5,13 +5,23 @@
 set(PUBLIC_INCLUDE_FILES
   include/onbings-vista/vista.h
   include/onbings-vista/vista_engine.h
+  include/onbings-vista/vista_service.h
 )
 
 set(SRC_FILES
   src/vista_engine.cpp
-  src/vista_web_server.cpp
-  src/vista_web_server_business.cpp  
+  src/vista_service.cpp
 )
+
+if(ONBINGS_VISTA_ADD_REST_API)
+  list(APPEND PUBLIC_INCLUDE_FILES
+    include/onbings-vista/vista_web_server.h
+  )
+  list(APPEND SRC_FILES
+    src/vista_web_server.cpp
+    src/vista_web_server_business.cpp
+  )
+endif()
 
 set(CURRENT_LIB_NAME onbings_vista)
 configure_file(
@@ -33,6 +43,7 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src PREFIX "src" FILES ${SRC_FILES
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/binaries/bin/assets/www")
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/binaries/lib")
 
+if(ONBINGS_VISTA_ADD_REST_API)
 find_package(Python REQUIRED COMPONENTS Interpreter)
 
 #
@@ -56,6 +67,7 @@ message(STATUS "Swagger YAML to HTML stdout: ${_help_html_out}")
 message(STATUS "Swagger YAML to HTML stderr: ${_help_html_err}")
 if(NOT _help_html_result EQUAL 0)
   message(FATAL_ERROR "Failed to generate rest-vista.html: ${_help_html_err}")
+endif()
 endif()
 
 # Copy all contents from the source assets directory to the build assets directory
@@ -100,6 +112,9 @@ target_compile_definitions(onbings-vista-objects
   # Make directives export
   -Donbings_vista_EXPORTS=1
 )
+if(ONBINGS_VISTA_ADD_REST_API)
+  target_compile_definitions(onbings-vista-objects PUBLIC ONBINGS_VISTA_ADD_REST_API)
+endif()
 
 if(MSVC)
   target_compile_options(onbings-vista-objects PRIVATE /arch:AVX2)

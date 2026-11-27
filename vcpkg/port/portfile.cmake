@@ -6,7 +6,7 @@ vcpkg_from_git(
 )
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
         FEATURES
-#        audio ONBINGS_VISTA_ADD_AUDIO
+        rest ONBINGS_VISTA_ADD_REST_API
 )
 # CMake configure : disable optional artifacts
 vcpkg_configure_cmake(

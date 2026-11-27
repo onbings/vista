@@ -47,6 +47,16 @@ TEST_F(onbings_vista_engine_tests, EngineWithoutWebInterface)
   EXPECT_EQ(mpsVistaEngine->StartEngine(), 0);
   EXPECT_EQ(mpsVistaEngine->StopEngine(), 0);
 }
+TEST_F(onbings_vista_engine_tests, EngineGetStatus)
+{
+  VISTA::VISTA_STATUS Status_X;
+  VISTA::VISTA_CONFIG Config_X;
+
+  ASSERT_TRUE(mpsVistaEngine);
+  EXPECT_TRUE(mpsVistaEngine->GetConfig(Config_X));
+  EXPECT_TRUE(mpsVistaEngine->GetStatus(Status_X));
+  EXPECT_EQ(Status_X.Version_S, VISTA::VistaEngine::S_GetVersion());
+}
 TEST_F(onbings_vista_engine_tests, EngineNewDelete)
 {
   int i;

@@ -14,6 +14,9 @@
  * V 1.00  September 25 2026  BHA : Initial release
  */
 #include "vista_daemon.h"
+#include <atomic>
+#include <cassert>
+#include <csignal>
 #include <memory>
 #include <filesystem>
 #include <cstdarg>
@@ -22,6 +25,9 @@
 #include <cstring>
 #include <cerrno>
 #include <fcntl.h>
+#include <bofstd/bofpath.h>
+#include <bofstd/boffs.h>
+#include <bofstd/bofsystem.h>
 #include <bofstd/bofcommandlineparser.h>
 
 #if !defined(_WIN32)
@@ -56,6 +62,7 @@ static std::vector<BOF::BOFPARAMETER> S_pCommandLineOption_X = {
     {nullptr, std::string("ll"), std::string("Specifies app log level value."), "", "", BOF::BOFPARAMETER_ARG_FLAG::CMDLINE_LONGOPT_NEED_ARG,
      BOF_PARAM_DEF_VARIABLE(S_VistaServiceParam_X.LogLevel_E, UINT32, 0, ILF::ILogger::LogSeverity::LOG_SEVERITY_MAX - 1)},
 
+#if defined(ONBINGS_VISTA_ADD_REST_API)
     // WebServerParam_X Options
     {nullptr, "lis",
      "Specifies the server ip address to listen on or the ip address to which "
@@ -86,6 +93,7 @@ static std::vector<BOF::BOFPARAMETER> S_pCommandLineOption_X = {
      BOF_PARAM_DEF_VARIABLE(S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.RootDir_S, STDSTRING, 0, 0)},
     {nullptr, std::string("app"), std::string("Specifies the web app name."), "", "", BOF::BOFPARAMETER_ARG_FLAG::CMDLINE_LONGOPT_NEED_ARG,
      BOF_PARAM_DEF_VARIABLE(S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.WebAppParam_X.AppName_S, STDSTRING, 0, 0)},
+#endif
 };
 // Global and static var
 static std::unique_ptr<VistaDaemon> S_puVistaDaemon = nullptr;
@@ -249,13 +257,16 @@ int main(int _Argc_i, char *_pArgv_c[])
   BOF::BofPath AppName(_pArgv_c[0]);
   BOF::BofCommandLineParser CmdLineParser;
   BOF::BofPath Cwd;
-  std::string HelpString_S, AppName_S, Arg_S, Output_S;
-  const char *pFile_c;
+  std::string HelpString_S, Arg_S, Output_S;
   BOF::BOF_SOCKET_ADDRESS_COMPONENT Endpoint_X;
-  char pBuffer_c[0x100];
   std::shared_ptr<ILF::Backend::SpdLogManager> psLoggerManager;
   std::shared_ptr<ILF::Backend::SpdLogFactory> psLoggerFactory;
+#if defined(ONBINGS_VISTA_ADD_REST_API)
+  std::string AppName_S;
+  const char *pFile_c;
+  char pBuffer_c[0x100];
   bool HasCertPath_B, HasKeyPath_B, CertExists_B, KeyExists_B;
+#endif
 
   ILF::Backend::SpdLogManager::Config LoggerGlobalWebServerParam_X{
       .msg_queue_size = 1024,                     // Number of messages slots in queue (a message
@@ -317,6 +328,7 @@ int main(int _Argc_i, char *_pArgv_c[])
           // App default value different from .Reset()
 
           S_VistaServiceParam_X.LogLevel_E = ILF::ILogger::LogSeverity::LOG_SEVERITY_INFO;
+#if defined(ONBINGS_VISTA_ADD_REST_API)
           S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.ServerStartStopTimeoutInMs_U32 = 2000;
           /*
           KeepAliveMaxCount_U32 sets the maximum number of requests that can be handled over a single persistent TCP connection.
@@ -341,7 +353,9 @@ int main(int _Argc_i, char *_pArgv_c[])
           BOF_GET_FILE_FROM_PATH(AppName_S.c_str(), pFile_c);
           S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.WebAppParam_X.AppName_S = pFile_c;
           S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.RootDir_S = Cwd.FullPathName(false) + "www/";
+#endif
           LOG_INFO(S_VistaServiceParam_X.VistaEngineParam_X.psILogger, "{} argument specified", _Argc_i);
+#if defined(ONBINGS_VISTA_ADD_REST_API)
           if (_Argc_i == 1)
           {
 #if _WIN32
@@ -354,10 +368,12 @@ int main(int _Argc_i, char *_pArgv_c[])
             CmdLineParser.ToByte(pBuffer_c, S_pCommandLineOption_X, nullptr, nullptr);
           }
           else
+#endif
           {
             CmdLineParser.ToByte(_Argc_i, _pArgv_c, S_pCommandLineOption_X, nullptr, nullptr);
           }
 
+#if defined(ONBINGS_VISTA_ADD_REST_API)
           // HTTPS requires both files. If one is missing, disable HTTPS cleanly.
           HasCertPath_B = !S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.CertificatePath_S.empty();
           HasKeyPath_B = !S_VistaServiceParam_X.VistaEngineParam_X.WebServerParam_X.PrivateKeyPath_S.empty();
@@ -378,6 +394,7 @@ int main(int _Argc_i, char *_pArgv_c[])
           }
           LOG_INFO(S_VistaServiceParam_X.VistaEngineParam_X.psILogger, "HTTP(S) Status: cert_path_present={} key_path_present={} cert_exists={} key_exists={}", HasCertPath_B, HasKeyPath_B,
                    CertExists_B, KeyExists_B);
+#endif
           CmdLineParser.BuildHelpString(S_pCommandLineOption_X, AppName.FileNameWithoutExtension() + '\n', HelpString_S);
 
           LOG_INFO(S_VistaServiceParam_X.VistaEngineParam_X.psILogger, "Vista Service is starting...");

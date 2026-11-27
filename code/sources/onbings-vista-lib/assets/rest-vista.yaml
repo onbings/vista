@@ -46,6 +46,8 @@ tags:
     description: "Root, documentation and authentication endpoints"
   - name: "configuration"
     description: "System configuration (modules, channels, Axelera availability)"
+  - name: "status"
+    description: "Application status (example operation)"
 
 paths:
   # ===========================================================================
@@ -166,6 +168,33 @@ paths:
                           name: "XTS Recorder 1"
                           isPlayer: false
                           videoStandard: "1080p25"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  # ===========================================================================
+  # Status (example operation showing how to expose a VistaService method)
+  # ===========================================================================
+  /status:
+    get:
+      tags: [status]
+      summary: "Get application status"
+      description: |
+        Example operation: returns the application version and the time elapsed since the service creation.
+
+        **No Authentication Required.**
+      operationId: "GetStatus"
+      security: []
+      responses:
+        "200":
+          description: "Status retrieved"
+          content:
+            application/json:
+              example:
+                code: 0
+                msg: "Status retrieved"
+                status:
+                  version: "1.2.3"
+                  uptimeInMs: 12345
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 

@@ -15,7 +15,11 @@
  */
 #include "onbings-vista/compiled_version.h"
 #include "onbings-vista/vista_engine.h"
+#include <bofstd/bofsystem.h>
+
+#if defined(ONBINGS_VISTA_ADD_REST_API)
 #include "onbings-vista/vista_web_server.h"
+#endif
 #include <evs-hwfw-chip/rt_thread.h>
 
 constexpr uint32_t VISTA_ENGINE_TIMEOUT_IN_MS = 500;
@@ -26,7 +30,8 @@ BEGIN_VISTA_NAMESPACE();
 class VistaEngine::VistaEngineImplementation
 {
 public:
-  VistaEngineImplementation(const VISTA_ENGINE_PARAM &_rVistaEngineParam_X) : mVistaEngineParam_X(_rVistaEngineParam_X)
+  VistaEngineImplementation(const VISTA_ENGINE_PARAM &_rVistaEngineParam_X)
+      : mVistaEngineParam_X(_rVistaEngineParam_X), mpsVistaService(std::make_shared<VistaService>(_rVistaEngineParam_X.psILogger))
   {
     int Sts_i;
     (void)Sts_i;
@@ -55,6 +60,7 @@ public:
     int Rts_i = -1;
     if (!mEngineInitDone)
     {
+#if defined(ONBINGS_VISTA_ADD_REST_API)
       if (mVistaEngineParam_X.ListenIpAddress_X.Port_U16 != 0)
       {
         LOG_INFO(mVistaEngineParam_X.psILogger, "Create web server on {}", mVistaEngineParam_X.ListenIpAddress_X.ToString(true, false, false, true));
@@ -65,6 +71,10 @@ public:
         Rts_i = 0;
         LOG_INFO(mVistaEngineParam_X.psILogger, "Web interface disabled");
       }
+#else
+      Rts_i = 0;
+      LOG_INFO(mVistaEngineParam_X.psILogger, "Web interface not compiled (ONBINGS_VISTA_ADD_REST_API is off)");
+#endif
       if (Rts_i == 0)
       {
         mEngineInitDone = true;
@@ -79,6 +89,7 @@ public:
     int Rts_i = -1;
     if (mEngineInitDone)
     {
+#if defined(ONBINGS_VISTA_ADD_REST_API)
       if (mVistaEngineParam_X.ListenIpAddress_X.Port_U16 != 0)
       {
         LOG_INFO(mVistaEngineParam_X.psILogger, "Destory web server on {}", mVistaEngineParam_X.ListenIpAddress_X.ToString(true, false, false, true));
@@ -89,6 +100,7 @@ public:
         Rts_i = 0;
         LOG_ERROR(mVistaEngineParam_X.psILogger, "No web component specified");
       }
+#endif
       StopEngine();
 
       mEngineInitDone = false;
@@ -97,6 +109,7 @@ public:
     LOG_INFO(mVistaEngineParam_X.psILogger, "Shutdown returns {}", Rts_i);
     return Rts_i;
   }
+#if defined(ONBINGS_VISTA_ADD_REST_API)
   int CreateWebServer(const BOF::BOF_SOCKET_ADDRESS_COMPONENT &_rListenIpAddress_X, const BOF::BOF_WEB_SERVER_PARAM &_rWebServerParam_X)
   {
     int Rts_i = 10;
@@ -128,6 +141,7 @@ public:
       Since CreateWebServer is called after mpuMmEngine->Start() succeeds, the getters will return valid pointers.
       */
       VistaWebServerParam_X.psILogger = mVistaEngineParam_X.psILogger;
+      VistaWebServerParam_X.psVistaService = mpsVistaService;
       // VistaWebServerParam_X.psMmEngineBackend = mpsMmEngineBackend;
       mpuVistaWebServer = std::make_unique<VistaWebServer>(VistaWebServerParam_X, _rWebServerParam_X);
       Rts_i = 12;
@@ -156,6 +170,7 @@ public:
     LOG_INFO(mVistaEngineParam_X.psILogger, "Stopping Vista web server...");
     return Rts_i;
   }
+#endif
 
   int StartEngine()
   {
@@ -237,11 +252,21 @@ public:
   bool IsRestartRequested()
   {
     bool Rts_B = false;
+#if defined(ONBINGS_VISTA_ADD_REST_API)
     if (mpuVistaWebServer)
     {
       // Rts_B = mpuVistaWebServer->CleanupExpiredService();
     }
+#endif
     return Rts_B;
+  }
+  bool GetConfig(VISTA_CONFIG &_rConfig_X)
+  {
+    return mpsVistaService->GetConfig(_rConfig_X);
+  }
+  bool GetStatus(VISTA_STATUS &_rStatus_X)
+  {
+    return mpsVistaService->GetStatus(_rStatus_X);
   }
   void WorkerThreadFunction()
   {
@@ -268,8 +293,11 @@ public:
 
 private:
   VISTA_ENGINE_PARAM mVistaEngineParam_X;
+  std::shared_ptr<VistaService> mpsVistaService;
   std::atomic<bool> mEngineInitDone{false};
+#if defined(ONBINGS_VISTA_ADD_REST_API)
   std::unique_ptr<VistaWebServer> mpuVistaWebServer = nullptr;
+#endif
   std::unique_ptr<CHIP::RtThread> mpuWorkerThread = nullptr;
   std::atomic<bool> mStopWorkerThreadRequested{false};
   std::atomic<bool> mWorkerThreadRunning{false};
@@ -306,5 +334,13 @@ int VistaEngine::StopEngine()
 bool VistaEngine::IsRestartRequested()
 {
   return mpuVistaEngineImplementation->IsRestartRequested();
+}
+bool VistaEngine::GetConfig(VISTA_CONFIG &_rConfig_X)
+{
+  return mpuVistaEngineImplementation->GetConfig(_rConfig_X);
+}
+bool VistaEngine::GetStatus(VISTA_STATUS &_rStatus_X)
+{
+  return mpuVistaEngineImplementation->GetStatus(_rStatus_X);
 }
 END_VISTA_NAMESPACE()

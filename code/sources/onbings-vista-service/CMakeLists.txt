@@ -34,11 +34,13 @@ target_link_libraries(onbings-vista-service
   ONBINGS::onbings-vista
   ONBINGS::bofstd
 )
-
 # Defines
 target_compile_definitions(onbings-vista-service
   PRIVATE
 )
+if(ONBINGS_VISTA_ADD_REST_API)
+  target_compile_definitions(onbings-vista-service PUBLIC ONBINGS_VISTA_ADD_REST_API)
+endif()
 
 # Feature
 target_compile_features(onbings-vista-service
