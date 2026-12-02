@@ -21,6 +21,7 @@
 #include <evs-hwfw-ilf-backend-spdlog/factory.h>
 #include <evs-hwfw-ilf/logger-macros.h>
 
+#pragma message("Fix namespace definition if needed")
 #define VISTA OnBings::Vista
 // clang-format off
 #define BEGIN_VISTA_NAMESPACE() namespace OnBings::Vista { 
@@ -28,9 +29,8 @@
 // clang-format on
 #define USE_VISTA_NAMESPACE() using namespace VISTA;
 
-#define ILF EVS ::HwFw::Ilf
+#define ILF EVS::HwFw::Ilf
 
 BEGIN_VISTA_NAMESPACE()
-constexpr uint32_t MAX_V6X_MODULE = 4;
 
 END_VISTA_NAMESPACE()
