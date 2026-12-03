@@ -4,13 +4,41 @@
     "targetPythonVenv": "/data/bha/venv:/data/bha/venv/lib/python3.12/site-packages",
     "pyGdbPort": 5679,
     "cppGdbPort": 2347,
-    "remoteDeployDir": "/tmp/${env:USER}_vista",
+    "client.targetHost": "10.129.170.29",
+    "client.targetUser": "bha",
+    "client.cppGdbPort": 2348,
+    "client.cppGdbLocalPort": 2349,
+    "client.debuggerPath": "/usr/bin/gdb",
+    "client.remoteDeployDir": "/tmp/${env:USER}_ecafa_client",
+    "client.remoteSyncDirs": [
+        "lib"
+    ],
+    "client.remoteSyncFiles": [
+        "bin/evs-hwfw-ecafa-client"
+    ],
+    "client.remoteExtraSync": [],
+    "client.remoteMkdirs": [
+        "bin",
+        "lib"
+    ],
+    "client.remoteBuildDirDebug": null,
+    "client.remoteBuildDirRelease": null,
+    "client.remoteLdLibraryPath": "/tmp/${env:USER}_ecafa_client/lib",
+    "client.remoteStopBeforeDebug": true,
+    "client.remoteStopProcesses": [
+        "evs-hwfw-ecafa-client"
+    ],
+    "client.remoteGdbserver": "gdbserver --once",
+    "client.remoteGdbserverListen": "127.0.0.1",
+    "client.remoteForwardGdb": true,
+    "client.remoteDisplay": "localhost:10.0",
+    "remoteDeployDir": "/tmp/${env:USER}_ecafa",
     "remoteSyncDirs": [
         "bin",
         "lib"
     ],
     "remoteExtraSync": [
-        "code/sources/onbing-vista-lib/assets:bin/assets"
+        "code/sources/evs-hwfw-ecafa-lib/assets:bin/assets"
     ],
     "remoteMkdirs": [
         "lib",
@@ -20,8 +48,8 @@
         "python_package_1"
     ],
     "remoteStopProcesses": [
-        "onbing-vista-tests",
-        "onbing-vista-service"
+        "evs-hwfw-ecafa-tests",
+        "evs-hwfw-ecafa-service"
     ],
     "remoteBuildDirDebug": "all-p6x-debug",
     "remoteBuildDirRelease": "all-p6x-release",

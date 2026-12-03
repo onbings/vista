@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploy a build to the configured remote target and optionally run it under gdbserver.
 # Project-specific values are read from .vscode/settings.json.
+# REMOTE_TASK_PROFILE selects settings prefixed with "<profile>.".
 #
 # Usage: remote-task.sh <action> [args]
 #   stop [preset]                       stop gdbserver and configured processes
@@ -64,7 +65,10 @@ try:
 except Exception as error:
     sys.exit("cannot read %s: %s" % (path, error))
 
-value = settings.get(key)
+profile = os.environ.get("REMOTE_TASK_PROFILE", "")
+if profile and profile + ".targetHost" not in settings:
+    sys.exit("unknown remote task profile: %s" % profile)
+value = settings.get(profile + "." + key, settings.get(key)) if profile else settings.get(key)
 if value is None:
     value = default.split("\n") if default else []
     value = value if len(value) != 1 else value[0]
@@ -92,11 +96,13 @@ shift
 TARGET_USER="$(require targetUser)" || exit 1
 TARGET_HOST="$(require targetHost)" || exit 1
 PORT="$(require cppGdbPort)" || exit 1
+LOCAL_PORT="$(cfg cppGdbLocalPort "${PORT}")"
 TARGET="${TARGET_USER}@${TARGET_HOST}"
 DEPLOY_DIR="$(cfg remoteDeployDir '/tmp/${env:USER}_${workspaceFolderBasename}')"
 BUILD_DIR_TEMPLATE="$(cfg remoteBuildDir '${workspaceFolder}/out/build/{BUILD}/binaries')"
 mapfile -t SYNC_DIRS < <(cfg remoteSyncDirs $'bin\nlib')
 mapfile -t SYNC_MAPPINGS < <(cfg remoteSyncMappings)
+mapfile -t SYNC_FILES < <(cfg remoteSyncFiles)
 mapfile -t EXTRA_SYNC < <(cfg remoteExtraSync)
 mapfile -t MKDIRS < <(cfg remoteMkdirs)
 mapfile -t STOP_PROCESSES < <(cfg remoteStopProcesses)
@@ -106,6 +112,8 @@ GDB_LISTEN="$(cfg remoteGdbserverListen localhost)"
 RELEASE_REGEX="$(cfg remoteReleasePresetRegex '-r(e)?lease$')"
 SSH_KEY="$(cfg remoteSshKey)"
 SSH_KEY_REGEX="$(cfg remoteSshKeyPresetRegex)"
+STOP_BEFORE_DEBUG="$(cfg remoteStopBeforeDebug true)"
+FORWARD_GDB="$(cfg remoteForwardGdb false)"
 SSH_ARGS=()
 RSYNC_RSH=ssh
 
@@ -159,6 +167,9 @@ remote_deploy() {
       run rsync -e "${RSYNC_RSH}" -av "${build_dir}/${directory}/" "${TARGET}:${DEPLOY_DIR}/${directory}/" || return 1
     done
   fi
+  for source in "${SYNC_FILES[@]}"; do
+    run rsync -e "${RSYNC_RSH}" -av "${build_dir}/${source}" "${TARGET}:${DEPLOY_DIR}/$(dirname "${source}")/" || return 1
+  done
   for pair in "${EXTRA_SYNC[@]}"; do
     run rsync -e "${RSYNC_RSH}" -av "${ROOT}/${pair%%:*}/" "${TARGET}:${DEPLOY_DIR}/${pair#*:}/" || return 1
   done
@@ -175,16 +186,33 @@ remote_debug() {
     log "Preset '${preset}' is a debug preset"
   fi
   log "Selected build: ${build_name}"
-  remote_stop "${preset}"
+  if [[ "${STOP_BEFORE_DEBUG,,}" == true ]]; then
+    remote_stop "${preset}"
+  fi
   remote_mkdir "${preset}" || die "remote mkdir failed"
   remote_deploy "${build_name}" "${preset}" || die "deploy failed"
   local executable_dir="${DEPLOY_DIR}/$(dirname "${executable}")" command
   command="cd ${executable_dir}"
   [[ -n "${LD_PATH}" ]] && command+=" && export LD_LIBRARY_PATH=${LD_PATH}"
+  local remote_display
+  remote_display="$(cfg remoteDisplay)"
+  if [[ -n "${remote_display}" ]]; then
+    log "Open a MobaXterm SSH session to ${TARGET} with X11 forwarding enabled and KEEP THAT SESSION OPEN while debugging."
+    log "The session's DISPLAY must match remoteDisplay=${remote_display} in ${SETTINGS}."
+    command+=" && export DISPLAY=$(printf '%q' "${remote_display}")"
+  fi
   command+=" && ${GDBSERVER} ${GDB_LISTEN}:${PORT} ${DEPLOY_DIR}/${executable}"
   log "Starting gdbserver for '${executable}' (blocks until the debug session ends)"
   select_transport "${preset}"
-  run ssh "${SSH_ARGS[@]}" -t "${TARGET}" "${command}"
+  SSH_ARGS+=(-x)
+  if [[ "${FORWARD_GDB,,}" == true ]]; then
+    SSH_ARGS+=(-o ExitOnForwardFailure=yes -L "127.0.0.1:${LOCAL_PORT}:127.0.0.1:${PORT}")
+  fi
+  if [[ "${FORWARD_GDB,,}" == true ]]; then
+    run ssh "${SSH_ARGS[@]}" -T "${TARGET}" "${command}"
+  else
+    run ssh "${SSH_ARGS[@]}" -t "${TARGET}" "${command}"
+  fi
 }
 
 case "${ACTION}" in

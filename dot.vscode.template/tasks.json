@@ -20,6 +20,34 @@
     ],
     "tasks": [
         {
+            "label": "Tsk:ecafaClientCpp",
+            "detail": "Deploy the already-built Qt client to its own host and start gdbserver with SSH X11 forwarding",
+            "type": "process",
+            "command": "bash",
+            "args": [
+                "${workspaceFolder}/.vscode/remote-task.sh",
+                "debug",
+                "${command:cmake.activeConfigurePresetName}",
+                "bin/evs-hwfw-ecafa-client"
+            ],
+            "options": {
+                "env": {
+                    "REMOTE_TASK_PROFILE": "client"
+                }
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": ".*"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "Listening on port [0-9]+",
+                    "endsPattern": "Listening on port [0-9]+"
+                }
+            }
+        },
+        {
             "label": "Echo User",
             "type": "shell",
             "command": "echo",
@@ -57,26 +85,26 @@
         },
         {
             "label": "Tsk:KillLocal",
-            "detail": "Kill local onbing-vista-service/tests instances before building (avoids LNK1168 file lock)",
+            "detail": "Kill local onbing-ecafa-service/tests instances before building (avoids LNK1168 file lock)",
             "type": "process",
             "command": "powershell",
             "args": [
                 "-NoProfile",
                 "-Command",
-                "Get-Process -Name onbing-vista-service,onbing-vista-tests -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0"
+                "Get-Process -Name onbing-ecafa-service,onbing-ecafa-tests -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0"
             ],
             "linux": {
                 "command": "bash",
                 "args": [
                     "-c",
-                    "pkill -9 -f onbing-vista-service; pkill -9 -f onbing-vista-tests; true"
+                    "pkill -9 -f onbing-ecafa-service; pkill -9 -f onbing-ecafa-tests; true"
                 ]
             },
             "osx": {
                 "command": "bash",
                 "args": [
                     "-c",
-                    "pkill -9 -f onbing-vista-service; pkill -9 -f onbing-vista-tests; true"
+                    "pkill -9 -f onbing-ecafa-service; pkill -9 -f onbing-ecafa-tests; true"
                 ]
             },
             "group": "build",
@@ -159,8 +187,8 @@
             "group": "build"
         },
         {
-            "label": "Tsk:vistaTestCpp",
-            "detail": "Build, deploy and run vista tests under remote gdbserver",
+            "label": "Tsk:ecafaTestCpp",
+            "detail": "Build, deploy and run ecafa tests under remote gdbserver",
             "dependsOn": [
                 "Tsk:BldPrj"
             ],
@@ -169,7 +197,7 @@
             "args": [
                 "debug",
                 "${command:cmake.activeConfigurePresetName}",
-                "bin/onbing-vista-tests"
+                "bin/evs-hwfw-ecafa-tests"
             ],
             "group": "build",
             "isBackground": true,
@@ -185,8 +213,8 @@
             }
         },
         {
-            "label": "Tsk:vistaServiceCpp",
-            "detail": "Build, deploy and run the vista service under remote gdbserver",
+            "label": "Tsk:ecafaServiceCpp",
+            "detail": "Build, deploy and run the ecafa service under remote gdbserver",
             "dependsOn": [
                 "Tsk:BldPrj"
             ],
@@ -195,7 +223,7 @@
             "args": [
                 "debug",
                 "${command:cmake.activeConfigurePresetName}",
-                "bin/onbing-vista-service"
+                "bin/evs-hwfw-ecafa-service"
             ],
             "group": "build",
             "isBackground": true,
